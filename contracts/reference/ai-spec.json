@@ -109,9 +109,9 @@
     }
   ],
   "events": [
-    { "topics": ["mint", "Address", "Address"], "data": "i128", "description": "Mint tokens." },
-    { "topics": ["transfer", "Address", "Address"], "data": "i128", "description": "Transfer tokens." },
-    { "topics": ["burn", "Address"], "data": "i128", "description": "Burn tokens." },
-    { "topics": ["approve", "Address", "Address"], "data": {"amount": "i128", "expiration_ledger": "u32"}, "description": "Approve allowance." }
+    { "topics": ["mint", "Address", "Address"], "data": {"schema_version": "u32", "amount": "i128"}, "description": "Mint tokens." },
+    { "topics": ["transfer", "Address", "Address"], "data": {"schema_version": "u32", "amount": "i128"}, "description": "Transfer tokens." },
+    { "topics": ["burn", "Address"], "data": {"schema_version": "u32", "amount": "i128"}, "description": "Burn tokens." },
+    { "topics": ["approve", "Address", "Address"], "data": {"schema_version": "u32", "amount": "i128", "expiration_ledger": "u32"}, "description": "Approve allowance." }
   ]
 }

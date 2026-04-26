@@ -50,6 +50,41 @@ pub struct AllowanceValue {
 }
 
 // ---------------------------------------------------------------------------
+// Event Schemas
+// ---------------------------------------------------------------------------
+
+pub const EVENT_SCHEMA_VERSION: u32 = 2;
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct MintEvent {
+    pub schema_version: u32,
+    pub amount: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct TransferEvent {
+    pub schema_version: u32,
+    pub amount: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct BurnEvent {
+    pub schema_version: u32,
+    pub amount: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ApproveEvent {
+    pub schema_version: u32,
+    pub amount: i128,
+    pub expiration_ledger: u32,
+}
+
+// ---------------------------------------------------------------------------
 // Contract
 // ---------------------------------------------------------------------------
 
@@ -120,7 +155,10 @@ impl ReferenceToken {
 
         env.events().publish(
             (symbol_short!("mint"), admin, to),
-            amount,
+            MintEvent {
+                schema_version: EVENT_SCHEMA_VERSION,
+                amount,
+            },
         );
     }
 
@@ -214,7 +252,11 @@ impl ReferenceToken {
 
         env.events().publish(
             (symbol_short!("approve"), from, spender),
-            (amount, expiration_ledger),
+            ApproveEvent {
+                schema_version: EVENT_SCHEMA_VERSION,
+                amount,
+                expiration_ledger,
+            },
         );
     }
 
@@ -239,8 +281,13 @@ impl ReferenceToken {
             .persistent()
             .set(&DataKey::Balance(to.clone()), &(to_balance + amount));
 
-        env.events()
-            .publish((symbol_short!("transfer"), from, to), amount);
+        env.events().publish(
+            (symbol_short!("transfer"), from, to),
+            TransferEvent {
+                schema_version: EVENT_SCHEMA_VERSION,
+                amount,
+            },
+        );
     }
 
     /// Transfer `amount` from `from` to `to`, consuming `spender`'s allowance.
@@ -284,8 +331,13 @@ impl ReferenceToken {
             .persistent()
             .set(&DataKey::Balance(to.clone()), &(to_balance + amount));
 
-        env.events()
-            .publish((symbol_short!("transfer"), from, to), amount);
+        env.events().publish(
+            (symbol_short!("transfer"), from, to),
+            TransferEvent {
+                schema_version: EVENT_SCHEMA_VERSION,
+                amount,
+            },
+        );
     }
 
     /// Burn `amount` from `from`.
@@ -313,8 +365,13 @@ impl ReferenceToken {
             .persistent()
             .set(&DataKey::TotalSupply, &(supply - amount));
 
-        env.events()
-            .publish((symbol_short!("burn"), from), amount);
+        env.events().publish(
+            (symbol_short!("burn"), from),
+            BurnEvent {
+                schema_version: EVENT_SCHEMA_VERSION,
+                amount,
+            },
+        );
     }
 
     /// Burn `amount` from `from`, consuming `spender`'s allowance.
@@ -356,8 +413,13 @@ impl ReferenceToken {
             .persistent()
             .set(&DataKey::TotalSupply, &(supply - amount));
 
-        env.events()
-            .publish((symbol_short!("burn"), from), amount);
+        env.events().publish(
+            (symbol_short!("burn"), from),
+            BurnEvent {
+                schema_version: EVENT_SCHEMA_VERSION,
+                amount,
+            },
+        );
     }
 }
 
@@ -730,8 +792,9 @@ mod tests {
         let (_, topics, data) = events.last().unwrap();
         let topic0: soroban_sdk::Symbol = topics.get(0).unwrap().into_val(&env);
         assert_eq!(topic0, symbol_short!("mint"));
-        let amount: i128 = data.into_val(&env);
-        assert_eq!(amount, 1_000);
+        let event: MintEvent = data.into_val(&env);
+        assert_eq!(event.schema_version, EVENT_SCHEMA_VERSION);
+        assert_eq!(event.amount, 1_000);
     }
 
     #[test]
@@ -747,8 +810,9 @@ mod tests {
         let (_, topics, data) = events.last().unwrap();
         let topic0: soroban_sdk::Symbol = topics.get(0).unwrap().into_val(&env);
         assert_eq!(topic0, symbol_short!("transfer"));
-        let amount: i128 = data.into_val(&env);
-        assert_eq!(amount, 400);
+        let event: TransferEvent = data.into_val(&env);
+        assert_eq!(event.schema_version, EVENT_SCHEMA_VERSION);
+        assert_eq!(event.amount, 400);
     }
 
     #[test]
@@ -763,8 +827,9 @@ mod tests {
         let (_, topics, data) = events.last().unwrap();
         let topic0: soroban_sdk::Symbol = topics.get(0).unwrap().into_val(&env);
         assert_eq!(topic0, symbol_short!("burn"));
-        let amount: i128 = data.into_val(&env);
-        assert_eq!(amount, 300);
+        let event: BurnEvent = data.into_val(&env);
+        assert_eq!(event.schema_version, EVENT_SCHEMA_VERSION);
+        assert_eq!(event.amount, 300);
     }
 
     #[test]
@@ -893,8 +958,9 @@ mod tests {
         let (_, topics, data) = events.last().unwrap();
         let topic0: soroban_sdk::Symbol = topics.get(0).unwrap().into_val(&env);
         assert_eq!(topic0, symbol_short!("transfer"));
-        let amount: i128 = data.into_val(&env);
-        assert_eq!(amount, 300);
+        let event: TransferEvent = data.into_val(&env);
+        assert_eq!(event.schema_version, EVENT_SCHEMA_VERSION);
+        assert_eq!(event.amount, 300);
     }
 
     // -----------------------------------------------------------------------
@@ -984,8 +1050,9 @@ mod tests {
         let (_, topics, data) = events.last().unwrap();
         let topic0: soroban_sdk::Symbol = topics.get(0).unwrap().into_val(&env);
         assert_eq!(topic0, symbol_short!("burn"));
-        let amount: i128 = data.into_val(&env);
-        assert_eq!(amount, 250);
+        let event: BurnEvent = data.into_val(&env);
+        assert_eq!(event.schema_version, EVENT_SCHEMA_VERSION);
+        assert_eq!(event.amount, 250);
     }
 
     // -----------------------------------------------------------------------
@@ -1044,10 +1111,10 @@ mod tests {
         let (_, topics, data) = events.last().unwrap();
         let topic0: soroban_sdk::Symbol = topics.get(0).unwrap().into_val(&env);
         assert_eq!(topic0, symbol_short!("approve"));
-        // data is (amount, expiration_ledger)
-        let (amount, exp): (i128, u32) = data.into_val(&env);
-        assert_eq!(amount, 777);
-        assert_eq!(exp, expiry);
+        let event: ApproveEvent = data.into_val(&env);
+        assert_eq!(event.schema_version, EVENT_SCHEMA_VERSION);
+        assert_eq!(event.amount, 777);
+        assert_eq!(event.expiration_ledger, expiry);
     }
 
     // -----------------------------------------------------------------------
@@ -1153,5 +1220,28 @@ mod tests {
 
         assert_eq!(client.allowance(&alice, &bob), 300);
         assert_eq!(client.allowance(&alice, &carol), 700);
+    }
+
+    // -----------------------------------------------------------------------
+    // Golden schemas and Indexer migration
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn test_indexer_migration_payload_parsing() {
+        let env = Env::default();
+        
+        let amount = 12345_i128;
+        let event = MintEvent {
+            schema_version: EVENT_SCHEMA_VERSION,
+            amount,
+        };
+
+        let val: soroban_sdk::Val = event.into_val(&env);
+
+        // Simulated Indexer decoding: It checks the schema_version map key
+        // to decide how to process the event.
+        let decoded: MintEvent = val.into_val(&env);
+        assert_eq!(decoded.schema_version, 2, "Indexer detected schema v2");
+        assert_eq!(decoded.amount, 12345);
     }
 }

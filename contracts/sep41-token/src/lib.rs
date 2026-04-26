@@ -46,7 +46,7 @@ pub trait TokenInterface {
     /// # Events
     ///
     /// Emits an event with topics `["approve", from: Address, spender: Address]`
-    /// and data `[amount: i128, expiration_ledger: u32]`.
+    /// and data `ApproveEvent { schema_version: u32, amount: i128, expiration_ledger: u32 }`.
     fn approve(env: Env, from: Address, spender: Address, amount: i128, expiration_ledger: u32);
 
     /// Transfer `amount` from `from` to `to`.
@@ -61,7 +61,7 @@ pub trait TokenInterface {
     /// # Events
     ///
     /// Emits an event with topics `["transfer", from: Address, to: Address]`
-    /// and data `[amount: i128]`.
+    /// and data `TransferEvent { schema_version: u32, amount: i128 }`.
     fn transfer(env: Env, from: Address, to: Address, amount: i128);
 
     /// Transfer `amount` from `from` to `to`, consuming the allowance of
@@ -79,7 +79,7 @@ pub trait TokenInterface {
     /// # Events
     ///
     /// Emits an event with topics `["transfer", from: Address, to: Address]`
-    /// and data `[amount: i128]`.
+    /// and data `TransferEvent { schema_version: u32, amount: i128 }`.
     fn transfer_from(env: Env, spender: Address, from: Address, to: Address, amount: i128);
 
     /// Burn `amount` from `from`.
@@ -93,7 +93,7 @@ pub trait TokenInterface {
     /// # Events
     ///
     /// Emits an event with topics `["burn", from: Address]` and data
-    /// `[amount: i128]`.
+    /// `BurnEvent { schema_version: u32, amount: i128 }`.
     fn burn(env: Env, from: Address, amount: i128);
 
     /// Burn `amount` from `from`, consuming the allowance of `spender`.
@@ -109,6 +109,6 @@ pub trait TokenInterface {
     /// # Events
     ///
     /// Emits an event with topics `["burn", from: Address]` and data
-    /// `[amount: i128]`.
+    /// `BurnEvent { schema_version: u32, amount: i128 }`.
     fn burn_from(env: Env, spender: Address, from: Address, amount: i128);
 }
